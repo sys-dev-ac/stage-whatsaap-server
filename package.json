@@ -1,11 +1,13 @@
 {
+  "name": "wasender-whatsapp-api",
+  "description": "Simple RESTful WhatsApp API",
   "private": true,
   "main": "app.js",
   "type": "module",
   "scripts": {
     "start": "node ."
   },
-  "author": "deepkhicher",
+  "author": "DeepKhicher",
   "engines": {
     "node": ">=14.5.0"
   },
