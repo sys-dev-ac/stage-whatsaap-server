@@ -23,4 +23,74 @@ router.post(
     controller.send
 )
 
+// Create new group
+router.post('/create',
+    query('id').notEmpty(),
+    body('subject').notEmpty(),
+    body('participants').isArray(),
+    requestValidator,
+    sessionValidator,
+    controller.createGroup
+)
+
+// Update group subject
+router.put('/:jid/subject',
+    query('id').notEmpty(),
+    body('subject').notEmpty(),
+    requestValidator,
+    sessionValidator,
+    controller.updateGroupSubject
+)
+
+// Update group description
+router.put('/:jid/description',
+    query('id').notEmpty(),
+    body('description').notEmpty(),
+    requestValidator,
+    sessionValidator,
+    controller.updateGroupDescription
+)
+
+// Add participants
+router.post('/:jid/participants',
+    query('id').notEmpty(),
+    body('participants').isArray(),
+    requestValidator,
+    sessionValidator,
+    controller.addParticipants
+)
+
+// Remove participants
+router.delete('/:jid/participants',
+    query('id').notEmpty(),
+    body('participants').isArray(),
+    requestValidator,
+    sessionValidator,
+    controller.removeParticipants
+)
+
+// Get invite link
+router.get('/:jid/invite',
+    query('id').notEmpty(),
+    requestValidator,
+    sessionValidator,
+    controller.getInviteLink
+)
+
+// Revoke invite link
+router.put('/:jid/invite/revoke',
+    query('id').notEmpty(),
+    requestValidator,
+    sessionValidator,
+    controller.revokeInviteLink
+)
+
+// Delete/Leave group
+router.delete('/:jid',
+    query('id').notEmpty(),
+    requestValidator,
+    sessionValidator,
+    controller.deleteGroup
+)
+
 export default router
