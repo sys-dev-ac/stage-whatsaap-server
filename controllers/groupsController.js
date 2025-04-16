@@ -12,6 +12,36 @@ const getList = (req, res) => {
     return response(res, 200, true, '', getChatList(res.locals.sessionId, true))
 }
 
+const getAllGroups = async (req, res) => {
+    const session = getSession(res.locals.sessionId)
+
+    try {
+        // This returns all groups where the user is participating
+        const groups = await session.groupFetchAllParticipating()
+        
+        // Transform the groups object into a more friendly format
+        const groupsList = Object.values(groups).map(group => ({
+            id: group.id,
+            subject: group.subject,
+            description: group.desc,
+            participants: group.participants.map(p => ({
+                id: p.id,
+                admin: p.admin,
+                isSuperAdmin: p.isSuperAdmin
+            })),
+            creation: group.creation,
+            owner: group.owner,
+            restrict: group.restrict,
+            announce: group.announce,
+            memberCount: group.participants.length
+        }))
+
+        response(res, 200, true, 'All group fetched successfully',  groupsList)
+    } catch (error) {
+        response(res, 500, false, 'Failed to fetch groups list')
+    }
+}
+
 const getGroupMetaData = async (req, res) => {
     const session = getSession(res.locals.sessionId)
     const { jid } = req.params
@@ -167,6 +197,7 @@ const deleteGroup = async (req, res) => {
 
 export { 
        getList,
+       getAllGroups,
        getGroupMetaData,
        send,
        createGroup, 
