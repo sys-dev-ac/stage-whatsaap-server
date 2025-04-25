@@ -12,6 +12,7 @@ import { toDataURL } from 'qrcode'
 import __dirname from './dirname.js'
 import response from './response.js'
 import axios from 'axios';
+import { error } from 'console'
 
 const sessions = new Map()
 const retries = new Map()
@@ -117,8 +118,6 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
             if (message.key.fromMe == false && messages.type == 'notify') {
                 const received_data=[];
 
-
-
                 let parseId = message.key.remoteJid.split("@");
                 let splitId = parseId[1] ?? null;
 
@@ -126,13 +125,19 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
 
 
                 if (message != '' && isGroup == false) {
-                    received_data['remote_id'] = message.key.remoteJid;
-                    received_data['sessionId'] = sessionId;
-                    received_data['message_id'] = message.key.id;
-                    received_data['message'] = message.message;
-
-
-                    sentWebHook(sessionId, received_data);
+                    axios.post(process.env.WEBHOOK_URL, {
+                        remote_id: message.key.remoteJid,
+                        secret: process.env.WEBHOOK_SECRET,
+                        from: message.key.remoteJid,
+                        sessionId: sessionId,
+                        message_id: message.key.id,
+                        message: message.message,
+                        timestamp: message.messageTimestamp,
+                        type: message.message?.conversation? 'text' : message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation? 'quoted' : 'unknown',
+                        quoted: message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation? message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation : null,
+                    })
+                    .then(response => console.log(response.status))
+                    .catch(error => console.error(error));
                 }
 
             }
@@ -140,13 +145,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
         catch{
 
         }
-
-
-
     });
-
-
-
 
     wa.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect } = update
@@ -222,7 +221,7 @@ const deleteSession = (sessionId, isLegacy = false) => {
     sessions.delete(sessionId)
     retries.delete(sessionId)
 
-    setDeviceStatus(sessionId,0);
+    // setDeviceStatus(sessionId, 0);
 }
 
 const getChatList = (sessionId, isGroup = false) => {
@@ -335,5 +334,5 @@ export {
     formatPhone,
     formatGroup,
     cleanup,
-    init,
+    init
 }
