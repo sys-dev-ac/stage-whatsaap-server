@@ -114,10 +114,6 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
         try{
             const message = messages.messages[0];
 
-            console.log("START: Recived Data On Upsert");
-            console.log(message);
-            console.log("END: Recived Data On Upsert");
-
             if (message.key.fromMe == false && messages.type == 'notify') {
                 const received_data=[];
 
