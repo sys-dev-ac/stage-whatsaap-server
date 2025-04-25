@@ -114,6 +114,10 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
         try{
             const message = messages.messages[0];
 
+            console.log("START: Recived Data On Upsert");
+            console.log(message);
+            console.log("END: Recived Data On Upsert");
+
             if (message.key.fromMe == false && messages.type == 'notify') {
                 const received_data=[];
 
@@ -130,6 +134,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
                     received_data['sessionId'] = sessionId;
                     received_data['message_id'] = message.key.id;
                     received_data['message'] = message.message;
+
 
                     sentWebHook(sessionId, received_data);
                 }
@@ -272,6 +277,7 @@ const sendMessage = async (session, receiver, message, delayMs = 1000) => {
 }
 
 const formatPhone = (phone) => {
+    phone = String(phone)
     if (phone.endsWith('@s.whatsapp.net')) {
         return phone
     }
@@ -282,6 +288,7 @@ const formatPhone = (phone) => {
 }
 
 const formatGroup = (group) => {
+    group = String(group)
     if (group.endsWith('@g.us')) {
         return group
     }
