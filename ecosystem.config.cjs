@@ -19,7 +19,6 @@ module.exports = {
         out_file: './logs/app-out.log',
         merge_logs: true,
         time: true, // Prefix logs with timestamp
-        log_file: '/path/to/logs/combined.log', // Optional: Specify a custom log path
         max_size: '100M', // Rotate logs when they reach 100MB
         retain: 7, // Keep 7 rotated log files
         compress: true, // Compress rotated logs
