@@ -54,7 +54,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     if (isLegacy) {
 
     } else {
-        ;({ state, saveCreds: saveState } = await useMultiFileAuthState(sessionsDir(sessionFile)))
+        ({ state, saveCreds: saveState } = await useMultiFileAuthState(sessionsDir(sessionFile)))
     }
 
     /**
@@ -95,8 +95,15 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     const wa = makeWASocket.default(waConfig)
 
     if (!isLegacy) {
-        store.readFromFile(sessionsDir(`${sessionId}_store.json`))
-        store.bind(wa.ev)
+        try {
+            store.readFromFile(sessionsDir(`${sessionId}_store.json`))
+            store.bind(wa.ev)
+
+        } catch (err) {
+            console.error(`⚠️ Failed to read store for ${sessionId}, resetting...`, err)
+            // optionally delete the corrupted file so it can regenerate
+            rmSync(sessionsDir(`${sessionId}_store.json`), { force: true })
+        }
     }
 
     sessions.set(sessionId, { ...wa, store, isLegacy })
@@ -112,11 +119,11 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     // Automatically read incoming messages, uncomment below codes to enable this behaviour
 
     wa.ev.on('messages.upsert', async (messages) => {
-        try{
+        try {
             const message = messages.messages[0];
 
             if (message.key.fromMe == false && messages.type == 'notify') {
-                const received_data=[];
+                const received_data = [];
 
                 let parseId = message.key.remoteJid.split("@");
                 let splitId = parseId[1] ?? null;
@@ -133,17 +140,19 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
                         message_id: message.key.id,
                         message: message.message,
                         timestamp: message.messageTimestamp,
-                        type: message.message?.conversation? 'text' : message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation? 'quoted' : 'unknown',
-                        quoted: message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation? message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation : null,
+                        type: message.message?.conversation ? 'text' : message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation ? 'quoted' : 'unknown',
+                        quoted: message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation ? message.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation : null,
                     })
-                    .then(response => console.log(response.status))
-                    .catch(error => console.error(error));
+                        .then(response => console.log(response.status))
+                        .catch(error => console.error(error));
                 }
 
             }
         }
-        catch{
-
+        catch {
+            console.error(`❌ Failed to create session ${sessionId}`, err)
+            deleteSession(sessionId)
+            return
         }
     });
 
