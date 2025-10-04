@@ -23,6 +23,7 @@ const status = (req, res) => {
         const states = ['connecting', 'connected', 'disconnecting', 'disconnected']
 
         const session = getSession(res.locals.sessionId)
+        
         let state = states[session.ws.readyState]
 
         state =
@@ -36,6 +37,7 @@ const status = (req, res) => {
        const states = ['connecting', 'connected', 'disconnecting', 'disconnected']
 
        const session = getSession(res.locals.sessionId)
+
        let state = states[session.ws.readyState]
 
        state =
@@ -52,8 +54,6 @@ const status = (req, res) => {
         
         
     });
-
-
     
 }
 

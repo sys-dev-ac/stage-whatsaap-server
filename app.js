@@ -16,6 +16,10 @@ app.use(express.urlencoded({ extended: true }))
 app.use(express.json())
 app.use('/', routes)
 
+app.get('/health',(req,res) => {
+    res.status(200).json({ status: 'ok' })
+})
+
 const listenerCallback = () => {
     init()
     console.log(`Server is listening on http://${host ? host : 'localhost'}:${port}`)

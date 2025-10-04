@@ -3,16 +3,16 @@ import { join } from 'path'
 import pino from 'pino'
 import makeWASocket, {
     useMultiFileAuthState,
-    makeInMemoryStore,
+    // makeInMemoryStore,
     Browsers,
     DisconnectReason,
     delay,
+    makeCacheableSignalKeyStore
 } from '@adiwajshing/baileys'
 import { toDataURL } from 'qrcode'
 import __dirname from './dirname.js'
 import response from './response.js'
 import axios from 'axios';
-import { error } from 'console'
 
 const sessions = new Map()
 const retries = new Map()
@@ -22,7 +22,7 @@ const sessionsDir = (sessionId = '') => {
 }
 
 const isSessionExists = (sessionId) => {
-    return sessions.has(sessionId)
+    return sessions.has(sessionId);
 }
 
 const shouldReconnect = (sessionId) => {
@@ -47,7 +47,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     const sessionFile = (isLegacy ? 'legacy_' : 'md_') + sessionId + (isLegacy ? '.json' : '')
 
     const logger = pino({ level: 'warn' })
-    const store = makeInMemoryStore({ logger })
+    // const store = makeInMemoryStore({ logger })
 
     let state, saveState
 
@@ -62,7 +62,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
      */
     const waConfig = {
         auth: state,
-        version: [2, 3000, 1015901307],
+        keys: makeCacheableSignalKeyStore(state.keys, console),
         printQRInTerminal: false,
         logger,
         browser: Browsers.ubuntu('Chrome'),
@@ -92,12 +92,13 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     /**
      * @type {import('@adiwajshing/baileys').AnyWASocket}
      */
-    const wa = makeWASocket.default(waConfig)
+    // const wa = makeWASocket.default(waConfig)
+    const wa = makeWASocket(waConfig)
 
     if (!isLegacy) {
         try {
-            store.readFromFile(sessionsDir(`${sessionId}_store.json`))
-            store.bind(wa.ev)
+            // store.readFromFile(sessionsDir(`${sessionId}_store.json`))
+            // store.bind(wa.ev)
 
         } catch (err) {
             console.error(`⚠️ Failed to read store for ${sessionId}, resetting...`, err)
@@ -106,15 +107,17 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
         }
     }
 
-    sessions.set(sessionId, { ...wa, store, isLegacy })
+    // sessions.set(sessionId, { ...wa, store, isLegacy })
+
+    sessions.set(sessionId, { ...wa, isLegacy })
 
     wa.ev.on('creds.update', saveState)
 
-    wa.ev.on('chats.set', ({ chats }) => {
-        if (isLegacy) {
-            store.chats.insertIfAbsent(...chats)
-        }
-    })
+    // wa.ev.on('chats.set', ({ chats }) => {
+    //     if (isLegacy) {
+    //         // store.chats.insertIfAbsent(...chats)
+    //     }
+    // })
 
     // Automatically read incoming messages, uncomment below codes to enable this behaviour
 
@@ -167,7 +170,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
 
         if (connection === 'close') {
             if (statusCode === DisconnectReason.loggedOut || !shouldReconnect(sessionId)) {
-                if (res && !res.headersSent) {
+                if (res) {
                     response(res, 500, false, 'Unable to create session.')
                 }
 
@@ -190,9 +193,14 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
                     response(res, 200, true, 'QR code received, please scan the QR code.', { qr })
 
                     return
-                } catch {
+                } catch (error) {
+                    console.log("Error Creating QR code ", error);
                     response(res, 500, false, 'Unable to create QR code.')
                 }
+            } else {
+                // Fallback: Log QR to console for non-HTTP usage
+                console.log('QR Code:', update.qr)
+                // Optionally, you could save it to a file or display it differently
             }
 
             try {
@@ -209,7 +217,6 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     })
 }
 
-
 /**
  * @returns {(import('@adiwajshing/baileys').AnyWASocket|null)}
  */
@@ -218,14 +225,13 @@ const getSession = (sessionId) => {
 }
 
 
-
 const deleteSession = (sessionId, isLegacy = false) => {
     const sessionFile = (isLegacy ? 'legacy_' : 'md_') + sessionId + (isLegacy ? '.json' : '')
-    const storeFile = `${sessionId}_store.json`
+    // const storeFile = `${sessionId}_store.json`
     const rmOptions = { force: true, recursive: true }
 
     rmSync(sessionsDir(sessionFile), rmOptions)
-    rmSync(sessionsDir(storeFile), rmOptions)
+    // rmSync(sessionsDir(storeFile), rmOptions)
 
     sessions.delete(sessionId)
     retries.delete(sessionId)
@@ -236,9 +242,10 @@ const deleteSession = (sessionId, isLegacy = false) => {
 const getChatList = (sessionId, isGroup = false) => {
     const filter = isGroup ? '@g.us' : '@s.whatsapp.net'
 
-    return getSession(sessionId).store.chats.filter((chat) => {
-        return chat.id.endsWith(filter)
-    })
+    // return getSession(sessionId).store.chats.filter((chat) => {
+    //     return chat.id.endsWith(filter)
+    // })
+
 }
 
 /**
@@ -271,10 +278,10 @@ const isExists = async (session, jid, isGroup = false) => {
  */
 const sendMessage = async (session, receiver, message, delayMs = 1000) => {
     try {
-        await delay(parseInt(delayMs))
+        await delay(parseInt(delayMs));
 
 
-        return session.sendMessage(receiver, message)
+        return session.sendMessage(receiver, message);
     } catch {
         return Promise.reject(null) // eslint-disable-line prefer-promise-reject-errors
     }
@@ -305,15 +312,16 @@ const formatGroup = (group) => {
 const cleanup = () => {
     console.log('Running cleanup before exit.')
 
-    sessions.forEach((session, sessionId) => {
-        if (!session.isLegacy) {
-            session.store.writeToFile(sessionsDir(`${sessionId}_store.json`))
-        }
-    })
+    // sessions.forEach((session, sessionId) => {
+    //     if (!session.isLegacy) {
+    //         session.store.writeToFile(sessionsDir(`${sessionId}_store.json`))
+    //     }
+    // })
 }
 
 const init = () => {
     readdir(sessionsDir(), (err, files) => {
+
         if (err) {
             throw err
         }
