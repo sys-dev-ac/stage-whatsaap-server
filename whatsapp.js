@@ -3,12 +3,11 @@ import { join } from 'path'
 import pino from 'pino'
 import makeWASocket, {
     useMultiFileAuthState,
-    // makeInMemoryStore,
     Browsers,
     DisconnectReason,
     delay,
     makeCacheableSignalKeyStore
-} from '@adiwajshing/baileys'
+} from 'baileys';
 import { toDataURL } from 'qrcode'
 import __dirname from './dirname.js'
 import response from './response.js'
@@ -60,6 +59,7 @@ const createSession = async (sessionId, isLegacy = false, res = null) => {
     /**
      * @type {import('@adiwajshing/baileys').CommonSocketConfig}
      */
+
     const waConfig = {
         auth: state,
         keys: makeCacheableSignalKeyStore(state.keys, console),
